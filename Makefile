@@ -1,10 +1,13 @@
-.PHONY: install test lint typecheck check fmt
+.PHONY: install test test-integration lint typecheck check fmt
 
 install:
 	uv sync
 
 test:
 	uv run pytest
+
+test-integration:
+	uv run pytest -m integration
 
 lint:
 	uv run ruff check .

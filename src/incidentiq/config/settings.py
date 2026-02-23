@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = Field(default=8000, ge=1, le=65535)
 
+    postgres_dsn: str = "postgresql://incidentiq:incidentiq@localhost:5432/incidentiq"
+
 
 def get_settings() -> Settings:
     return Settings()
