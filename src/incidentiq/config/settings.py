@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "staging", "production", "test"]
@@ -22,6 +22,21 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
 
     postgres_dsn: str = "postgresql://incidentiq:incidentiq@localhost:5432/incidentiq"
+
+    openai_api_key: str = ""
+    embedding_model: str = "text-embedding-3-small"
+
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "incidentiq-knowledge"
+
+    chunk_size_tokens: int = Field(default=400, ge=1)
+    chunk_overlap_tokens: int = Field(default=50, ge=0)
+
+    @model_validator(mode="after")
+    def _validate_chunk_overlap(self) -> Self:
+        if self.chunk_overlap_tokens >= self.chunk_size_tokens:
+            raise ValueError("chunk_overlap_tokens must be smaller than chunk_size_tokens")
+        return self
 
 
 def get_settings() -> Settings:

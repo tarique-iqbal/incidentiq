@@ -8,6 +8,10 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "asyncpg>=0.31",
+    "qdrant-client>=1.19",
+    "openai>=1.0",
+    "tiktoken>=0.14",
+    "pyyaml>=6.0",
 ]
 
 [dependency-groups]
@@ -16,8 +20,9 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.5",
     "mypy>=1.10",
-    "testcontainers[postgres]>=4.15",
+    "testcontainers[postgres,qdrant]>=4.15",
     "pytest-asyncio>=0.24",
+    "types-pyyaml>=6.0",
 ]
 
 [build-system]
