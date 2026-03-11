@@ -34,5 +34,9 @@ class InvalidRecommendationError(DomainError):
     """Raised when a recommendation is missing required content."""
 
 
+class InvalidInvestigationReportError(DomainError):
+    """Raised when an investigation report is missing required content."""
+
+
 class InvalidStateTransitionError(DomainError):
     """Raised when an entity transitions to a disallowed state."""
