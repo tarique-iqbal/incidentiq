@@ -14,6 +14,7 @@ def test_defaults() -> None:
     assert settings.postgres_dsn == "postgresql://incidentiq:incidentiq@localhost:5432/incidentiq"
     assert settings.openai_api_key == ""
     assert settings.embedding_model == "text-embedding-3-small"
+    assert settings.llm_model == "gpt-4o-mini"
     assert settings.qdrant_url == "http://localhost:6333"
     assert settings.qdrant_collection == "incidentiq-knowledge"
     assert settings.chunk_size_tokens == 400
@@ -25,6 +26,7 @@ def test_reads_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INCIDENTIQ_LOG_LEVEL", "DEBUG")
     monkeypatch.setenv("INCIDENTIQ_API_PORT", "9000")
     monkeypatch.setenv("INCIDENTIQ_POSTGRES_DSN", "postgresql://u:p@db:5432/iiq")
+    monkeypatch.setenv("INCIDENTIQ_LLM_MODEL", "gpt-4o")
     monkeypatch.setenv("INCIDENTIQ_QDRANT_URL", "http://qdrant:6333")
     monkeypatch.setenv("INCIDENTIQ_CHUNK_SIZE_TOKENS", "300")
     monkeypatch.setenv("INCIDENTIQ_CHUNK_OVERLAP_TOKENS", "30")
@@ -35,6 +37,7 @@ def test_reads_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.log_level == "DEBUG"
     assert settings.api_port == 9000
     assert settings.postgres_dsn == "postgresql://u:p@db:5432/iiq"
+    assert settings.llm_model == "gpt-4o"
     assert settings.qdrant_url == "http://qdrant:6333"
     assert settings.chunk_size_tokens == 300
     assert settings.chunk_overlap_tokens == 30

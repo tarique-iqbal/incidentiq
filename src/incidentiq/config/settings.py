@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     openai_api_key: str = ""
     embedding_model: str = "text-embedding-3-small"
+    llm_model: str = "gpt-4o-mini"
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "incidentiq-knowledge"
