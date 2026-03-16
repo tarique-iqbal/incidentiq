@@ -24,10 +24,16 @@ class Retriever:
         self._rerank_multiplier = rerank_multiplier
 
     async def retrieve(
-        self, question: str, filters: RetrievalFilters | None = None
+        self,
+        question: str,
+        filters: RetrievalFilters | None = None,
+        top_k: int | None = None,
     ) -> list[VectorSearchResult]:
+        effective_top_k = top_k if top_k is not None else self._top_k
         query_vector = (await self._embedder.embed([question]))[0]
-        candidate_k = self._top_k * self._rerank_multiplier if self._reranker else self._top_k
+        candidate_k = (
+            effective_top_k * self._rerank_multiplier if self._reranker else effective_top_k
+        )
 
         results = await self._vector_store.search(
             query_vector,
@@ -38,4 +44,4 @@ class Retriever:
         if self._reranker is not None:
             results = self._reranker.rerank(question, results)
 
-        return results[: self._top_k]
+        return results[:effective_top_k]

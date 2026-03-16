@@ -81,3 +81,14 @@ async def test_retrieve_with_no_filters_passes_none() -> None:
 
     assert vector_store.last_call is not None
     assert vector_store.last_call[2] is None
+
+
+async def test_retrieve_top_k_override_takes_precedence() -> None:
+    vector_store = _FakeVectorStore(_results(10))
+    retriever = Retriever(_FakeEmbedder(), vector_store, top_k=5)
+
+    retrieved = await retriever.retrieve("question", top_k=2)
+
+    assert vector_store.last_call is not None
+    assert vector_store.last_call[1] == 2
+    assert len(retrieved) == 2
