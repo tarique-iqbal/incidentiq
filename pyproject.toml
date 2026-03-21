@@ -12,6 +12,7 @@ dependencies = [
     "openai>=1.0",
     "tiktoken>=0.14",
     "pyyaml>=6.0",
+    "langgraph>=1.2",
 ]
 
 [dependency-groups]
