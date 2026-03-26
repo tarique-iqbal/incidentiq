@@ -4,7 +4,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from incidentiq.infrastructure.llm.openai_adapter import LLMResponseError, OpenAIAdapter
+from incidentiq.infrastructure.llm.openai_adapter import (
+    LLMResponseError,
+    OpenAIAdapter,
+    _ConfirmationSchema,
+)
 from incidentiq.infrastructure.llm.structured_output import (
     FindingSchema,
     InvestigationReportSchema,
@@ -18,10 +22,25 @@ def _fake_response(parsed: Any) -> SimpleNamespace:
     return SimpleNamespace(choices=[choice])
 
 
+def _fake_create_response(content: str | None) -> SimpleNamespace:
+    message = SimpleNamespace(content=content)
+    choice = SimpleNamespace(message=message)
+    return SimpleNamespace(choices=[choice])
+
+
 class _FakeClient:
     def __init__(self, parsed: Any) -> None:
         self.chat = SimpleNamespace(
             completions=SimpleNamespace(parse=AsyncMock(return_value=_fake_response(parsed)))
+        )
+
+
+class _FakeCreateClient:
+    def __init__(self, content: str | None) -> None:
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(
+                create=AsyncMock(return_value=_fake_create_response(content))
+            )
         )
 
 
@@ -70,3 +89,27 @@ async def test_raises_when_parsed_is_none() -> None:
 
     with pytest.raises(LLMResponseError):
         await adapter.generate_finding("prompt")
+
+
+async def test_classify_returns_stripped_content() -> None:
+    client = _FakeCreateClient("  kafka-consumer-lag  ")
+    adapter = OpenAIAdapter(client, model="gpt-4o-mini")  # type: ignore[arg-type]
+
+    category = await adapter.classify("prompt")
+
+    assert category == "kafka-consumer-lag"
+
+
+async def test_classify_raises_when_content_is_none() -> None:
+    client = _FakeCreateClient(None)
+    adapter = OpenAIAdapter(client, model="gpt-4o-mini")  # type: ignore[arg-type]
+
+    with pytest.raises(LLMResponseError):
+        await adapter.classify("prompt")
+
+
+async def test_confirm_returns_parsed_answer() -> None:
+    client = _FakeClient(_ConfirmationSchema(answer=True))
+    adapter = OpenAIAdapter(client, model="gpt-4o-mini")  # type: ignore[arg-type]
+
+    assert await adapter.confirm("prompt") is True

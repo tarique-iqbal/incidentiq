@@ -20,6 +20,10 @@ from incidentiq.infrastructure.llm.structured_output import (
 _SchemaT = TypeVar("_SchemaT", bound=BaseModel)
 
 
+class _ConfirmationSchema(BaseModel):
+    answer: bool
+
+
 class LLMResponseError(Exception):
     """Raised when the LLM does not return a parseable structured response."""
 
@@ -43,6 +47,19 @@ class OpenAIAdapter(LLMPort):
 
     async def generate_investigation_report(self, prompt: str) -> InvestigationReport:
         return (await self._parse(prompt, InvestigationReportSchema)).to_domain()
+
+    async def classify(self, prompt: str) -> str:
+        response = await self._client.chat.completions.create(
+            model=self._model,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        content = response.choices[0].message.content
+        if content is None:
+            raise LLMResponseError("OpenAI response did not include any content")
+        return content.strip()
+
+    async def confirm(self, prompt: str) -> bool:
+        return (await self._parse(prompt, _ConfirmationSchema)).answer
 
     async def _parse(self, prompt: str, schema_type: type[_SchemaT]) -> _SchemaT:
         response = await self._client.chat.completions.parse(
