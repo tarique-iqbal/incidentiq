@@ -34,6 +34,7 @@ class SearchIncidentsTool:
     description: ClassVar[str] = (
         "Search historical incident postmortems for similar past problems and how they resolved."
     )
+    args_schema: ClassVar[type[BaseModel]] = SearchIncidentsArgs
 
     def __init__(self, retriever: Retriever) -> None:
         self._retriever = retriever

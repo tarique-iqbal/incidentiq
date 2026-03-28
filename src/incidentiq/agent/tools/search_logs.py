@@ -35,6 +35,7 @@ class SearchLogsTool:
 
     name: ClassVar[str] = "search_logs"
     description: ClassVar[str] = "Search application logs using a LogQL query."
+    args_schema: ClassVar[type[BaseModel]] = SearchLogsArgs
 
     def __init__(
         self,

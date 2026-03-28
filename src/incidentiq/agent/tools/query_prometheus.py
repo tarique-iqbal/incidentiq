@@ -32,6 +32,7 @@ class QueryPrometheusTool:
 
     name: ClassVar[str] = "query_prometheus"
     description: ClassVar[str] = "Run a PromQL instant query against the metrics backend."
+    args_schema: ClassVar[type[BaseModel]] = QueryPrometheusArgs
 
     def __init__(
         self,

@@ -34,6 +34,7 @@ class InspectKafkaTool:
 
     name: ClassVar[str] = "inspect_kafka"
     description: ClassVar[str] = "Inspect consumer lag for a Kafka consumer group."
+    args_schema: ClassVar[type[BaseModel]] = InspectKafkaArgs
 
     def __init__(
         self,

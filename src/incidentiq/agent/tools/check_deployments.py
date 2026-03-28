@@ -36,6 +36,7 @@ class CheckDeploymentsTool:
 
     name: ClassVar[str] = "check_deployments"
     description: ClassVar[str] = "List recent deployments for a service to spot regressions."
+    args_schema: ClassVar[type[BaseModel]] = CheckDeploymentsArgs
 
     def __init__(
         self,

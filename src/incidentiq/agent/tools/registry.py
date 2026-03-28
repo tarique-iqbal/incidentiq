@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any, ClassVar, Protocol
 
+from pydantic import BaseModel
+
 from incidentiq.agent.tools.check_deployments import CheckDeploymentsTool, DeploymentClientProtocol
 from incidentiq.agent.tools.inspect_kafka import InspectKafkaTool, KafkaInspectorProtocol
 from incidentiq.agent.tools.query_prometheus import PrometheusClientProtocol, QueryPrometheusTool
@@ -15,6 +17,7 @@ from incidentiq.rag.retrieval.retriever import Retriever
 class ToolLike(Protocol):
     name: ClassVar[str]
     description: ClassVar[str]
+    args_schema: ClassVar[type[BaseModel]]
 
     async def run(self, args: Any) -> Any: ...
 

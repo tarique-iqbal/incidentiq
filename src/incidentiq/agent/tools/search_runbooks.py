@@ -32,6 +32,7 @@ class SearchRunbooksTool:
     description: ClassVar[str] = (
         "Search operational runbooks for step-by-step remediation guidance on a given problem."
     )
+    args_schema: ClassVar[type[BaseModel]] = SearchRunbooksArgs
 
     def __init__(self, retriever: Retriever) -> None:
         self._retriever = retriever
