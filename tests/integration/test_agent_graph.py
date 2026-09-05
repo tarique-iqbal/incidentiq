@@ -1,12 +1,18 @@
 from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from qdrant_client import AsyncQdrantClient
 from testcontainers.community.qdrant import QdrantContainer
 
-from incidentiq.agent.graph.graph import build_investigation_graph
-from incidentiq.agent.graph.state import initial_state
+from incidentiq.agent.graph.graph import build_agent_graph, build_investigation_graph
+from incidentiq.agent.graph.state import initial_agent_state, initial_state
+from incidentiq.agent.tools.check_deployments import DeploymentRecord
+from incidentiq.agent.tools.inspect_kafka import ConsumerGroupLag
+from incidentiq.agent.tools.query_prometheus import PrometheusSample
+from incidentiq.agent.tools.registry import build_default_registry
+from incidentiq.agent.tools.search_logs import LogEntry
 from incidentiq.config.settings import Settings
 from incidentiq.domain.incident import Incident
 from incidentiq.domain.value_objects.incident_id import IncidentId
@@ -96,6 +102,36 @@ async def retriever(qdrant_url: str) -> AsyncIterator[Retriever]:
     yield Retriever(embedder, vector_store, top_k=5)
 
 
+class _FakePrometheusClient:
+    """Stands in for the Phase 11 Prometheus client, which doesn't exist yet."""
+
+    async def instant_query(self, promql: str) -> list[PrometheusSample]:
+        return [PrometheusSample(labels={"service": "order-service"}, value=0.97)]
+
+
+class _FakeLokiClient:
+    """Stands in for the Phase 11 Loki client, which doesn't exist yet."""
+
+    async def query(self, logql: str, limit: int) -> list[LogEntry]:
+        return [LogEntry(timestamp=datetime.now(UTC), message="500 Internal Server Error")]
+
+
+class _FakeKafkaClient:
+    """Stands in for the Phase 11 Kafka client, which doesn't exist yet."""
+
+    async def describe_consumer_group(self, consumer_group: str) -> list[ConsumerGroupLag]:
+        return [ConsumerGroupLag(topic="payment.completed", partition=0, lag=5000)]
+
+
+class _FakeDeploymentClient:
+    """Stands in for the Phase 11 deployments client, which doesn't exist yet."""
+
+    async def recent_deployments(self, service: str, limit: int) -> list[DeploymentRecord]:
+        return [
+            DeploymentRecord(version="v1.4.2", deployed_at=datetime.now(UTC), status="succeeded")
+        ]
+
+
 @pytest.mark.parametrize(("scenario_id", "service", "severity", "title", "description"), SCENARIOS)
 async def test_investigation_graph_produces_a_grounded_report(
     retriever: Retriever,
@@ -123,3 +159,37 @@ async def test_investigation_graph_produces_a_grounded_report(
     assert report is not None, f"{scenario_id}: expected a report"
     assert report.summary
     assert report.root_cause
+
+
+@pytest.mark.parametrize(("scenario_id", "service", "severity", "title", "description"), SCENARIOS)
+async def test_agent_graph_investigates_end_to_end(
+    retriever: Retriever,
+    scenario_id: str,
+    service: str,
+    severity: str,
+    title: str,
+    description: str,
+) -> None:
+    incident = Incident(
+        id=IncidentId.generate(),
+        title=title,
+        description=description,
+        service=ServiceName(service),
+        severity=Severity.from_label(severity),
+    )
+    llm = OpenAIAdapter.from_settings(_SETTINGS)
+    registry = build_default_registry(
+        retriever,
+        _FakePrometheusClient(),
+        _FakeLokiClient(),
+        _FakeKafkaClient(),
+        _FakeDeploymentClient(),
+    )
+    graph = build_agent_graph(llm, registry)
+
+    final_state = await graph.ainvoke(initial_agent_state(incident))
+
+    assert final_state["classification"], f"{scenario_id}: expected a classification"
+    assert final_state["evidence"], f"{scenario_id}: expected at least one piece of evidence"
+    assert final_state["findings"], f"{scenario_id}: expected at least one finding"
+    assert final_state["recommendation"] is not None, f"{scenario_id}: expected a recommendation"
